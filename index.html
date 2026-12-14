@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과정평가형 통합 관리 시스템</title>
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--ink:#172033;--muted:#687386;--line:#e5e9f1;--blue:#315efb;--blue2:#eaf0ff;--green:#16865b;--amber:#b7791f;--red:#c2414b;--shadow:0 8px 24px rgba(24,39,75,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{background:#14213d;color:#fff;padding:22px max(22px,calc((100% - 1440px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#cbd5e1;font-size:13px}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:650;background:var(--blue);color:white}
+button.secondary{background:#eef1f7;color:#344054}button.danger{background:#fff0f0;color:#b4232d}button.small{padding:6px 9px;font-size:12px}
+.wrap{max-width:1440px;margin:24px auto;padding:0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{background:#e9edf5;color:#43506a}.tab.active{background:var(--blue);color:white}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.stat{padding:17px}.stat .label{font-size:13px;color:var(--muted)}.stat strong{display:block;font-size:28px;margin-top:6px}
+.panel{padding:18px;margin-bottom:18px}.panel h2{font-size:17px;margin:0 0 14px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+input,select,textarea{border:1px solid #d7deea;border-radius:8px;padding:9px 10px;background:white;color:var(--ink);min-width:0}
+input[type="text"],input[type="search"]{min-width:180px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}th{color:#667085;background:#f8f9fc;font-weight:700;white-space:nowrap}
+.badge{display:inline-block;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:700;background:#eef1f6;color:#475467}.badge.ok{background:#e6f6ee;color:#087443}.badge.wait{background:#fff5df;color:#9a6700}.badge.no{background:#fff0f0;color:#b4232d}
+.bar{height:8px;background:#edf0f5;border-radius:99px;overflow:hidden;min-width:90px}.bar span{display:block;height:100%;background:var(--blue);border-radius:99px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted);font-weight:700}.field input,.field select{width:100%}
+.empty{text-align:center;color:var(--muted);padding:30px 12px}.muted{color:var(--muted)}.right{margin-left:auto}.hidden{display:none!important}
+.unit-list{display:grid;gap:8px}.unit-row{display:grid;grid-template-columns:minmax(180px,1fr) 110px 90px auto;gap:8px;align-items:center;border:1px solid var(--line);padding:9px;border-radius:9px}
+.unit-row input{width:100%}.unit-row select{width:100%}
+footer{text-align:center;color:#8a94a6;font-size:12px;padding:10px 0 28px}
+dialog{border:0;border-radius:16px;padding:0;width:min(680px,calc(100% - 24px));box-shadow:0 20px 60px #10182840}dialog::backdrop{background:#10182888}.modal{padding:22px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modalhead h2{margin:0;font-size:18px}
+.note{background:#f0f5ff;border:1px solid #dce7ff;padding:11px 13px;border-radius:10px;color:#344b85;font-size:12px;line-height:1.6;margin-bottom:14px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.unit-row{grid-template-columns:1fr 1fr}.unit-row input:first-child{grid-column:1/-1}}
+@media(max-width:480px){.wrap{padding:0 12px;margin:14px auto}header{padding:18px 14px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:23px}.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>과정평가형 통합 관리 시스템</h1><p>과정별 능력단위 · 내부평가 · 외부평가 · 자격 취득 현황</p></div>
+ <div class="toolbar" style="margin:0"><button class="secondary" onclick="exportData()">데이터 백업</button><button class="secondary" onclick="document.getElementById('importFile').click()">백업 불러오기</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
+</header>
+<main class="wrap">
+ <nav class="tabs">
+  <button class="tab active" data-tab="dashboard" onclick="showTab('dashboard',this)">전체 현황</button>
+  <button class="tab" data-tab="students" onclick="showTab('students',this)">학생 관리</button>
+  <button class="tab" data-tab="units" onclick="showTab('units',this)">능력단위 관리</button>
+  <button class="tab" data-tab="guide" onclick="showTab('guide',this)">사용 안내</button>
+ </nav>
+ <section id="dashboard">
+  <div class="stats">
+   <div class="stat"><div class="label">운영 과정</div><strong id="sCourses">3</strong></div>
+   <div class="stat"><div class="label">등록 학생</div><strong id="sStudents">0</strong></div>
+   <div class="stat"><div class="label">내부평가 평균 진행률</div><strong id="sProgress">0%</strong></div>
+   <div class="stat"><div class="label">최종 자격 취득</div><strong id="sQualified">0명</strong></div>
+  </div>
+  <div class="panel"><h2>과정별 운영 현황</h2><div id="courseSummary" class="grid2"></div></div>
+  <div class="panel"><h2>학생 상태 요약</h2><div class="toolbar"><span class="muted">외부평가 응시 및 합격, 최종 자격 취득 현황을 확인합니다.</span></div><div class="table-wrap"><table><thead><tr><th>과정</th><th>학생 수</th><th>내부평가 평균</th><th>외부평가 응시</th><th>외부평가 합격</th><th>자격 취득</th></tr></thead><tbody id="summaryRows"></tbody></table></div></div>
+ </section>
+ <section id="students" class="hidden">
+  <div class="panel">
+   <div class="toolbar"><h2 style="margin:0">학생 명단</h2><select id="filterCourse" onchange="renderStudents()"><option value="">전체 과정</option></select><input id="studentSearch" type="search" placeholder="학생 이름 또는 학번 검색" oninput="renderStudents()"><button class="right" onclick="openStudent()">+ 학생 등록</button></div>
+   <div class="table-wrap"><table><thead><tr><th>과정</th><th>학년</th><th>학번</th><th>이름</th><th>내부평가 진행률</th><th>외부평가 응시</th><th>합격</th><th>자격 취득</th><th>관리</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+  </div>
+ </section>
+ <section id="units" class="hidden">
+  <div class="panel">
+   <h2>과정별 능력단위 설정</h2>
+   <div class="note">과정별 실제 편성 능력단위를 입력해 주세요. 기본 목록은 빈 상태로 시작합니다. 등록한 능력단위는 해당 과정 학생들의 내부평가 관리에 공통으로 적용됩니다.</div>
+   <div class="toolbar"><select id="unitCourse" onchange="renderUnits()"></select><button onclick="addUnit()">+ 능력단위 추가</button><button class="secondary right" onclick="saveUnits()">변경사항 저장</button></div>
+   <div id="unitList" class="unit-list"></div>
+  </div>
+ </section>
+ <section id="guide" class="hidden">
+  <div class="panel"><h2>사용 안내</h2>
+   <ol style="line-height:2.1;padding-left:22px">
+    <li><b>능력단위 관리</b>에서 세 과정의 실제 능력단위명과 코드를 입력합니다.</li>
+    <li><b>학생 관리</b>에서 학생을 등록한 뒤 학생별 관리 화면에서 능력단위 내부평가 상태를 기록합니다.</li>
+    <li>내부평가 진행률은 등록된 능력단위 중 '평가 완료'로 표시된 항목의 비율로 자동 계산됩니다.</li>
+    <li>학생별 외부평가 응시 여부, 합격 여부, 최종 자격 취득 여부를 갱신하면 전체 현황에 반영됩니다.</li>
+    <li><b>데이터 백업</b>으로 JSON 파일을 저장하고, 다른 컴퓨터에서는 <b>백업 불러오기</b>로 이어서 사용할 수 있습니다.</li>
+   </ol>
+   <div class="note">이 파일은 브라우저 내부 저장소(localStorage)에 데이터를 저장합니다. 같은 컴퓨터·같은 브라우저에서 사용하고, 주기적으로 백업 파일을 내려받아 보관하세요. 학생 개인정보가 포함될 수 있으므로 공용 PC나 공유 브라우저에서는 사용에 주의하세요.</div>
+  </div>
+ </section>
+</main>
+<footer>과정평가형 통합 관리 시스템 · 데이터는 현재 브라우저에 저장됩니다.</footer>
+
+<dialog id="studentDialog"><div class="modal"><div class="modalhead"><h2 id="studentDialogTitle">학생 등록</h2><button class="secondary small" onclick="closeStudent()">닫기</button></div>
+ <div class="formgrid">
+  <div class="field"><label>운영 과정</label><select id="fCourse"></select></div>
+  <div class="field"><label>학년</label><select id="fGrade"><option>1학년</option><option>2학년</option><option>3학년</option></select></div>
+  <div class="field"><label>학번</label><input id="fNumber" placeholder="예: 10101"></div>
+  <div class="field"><label>이름</label><input id="fName" placeholder="학생 이름"></div>
+  <div class="field"><label>학생 상태</label><select id="fStatus"><option>재학</option><option>휴학</option><option>중도탈락</option></select></div>
+ </div>
+ <div class="toolbar" style="justify-content:flex-end;margin:18px 0 0"><button class="secondary" onclick="closeStudent()">취소</button><button onclick="saveStudent()">저장</button></div>
+</div></dialog>
+
+<dialog id="detailDialog"><div class="modal"><div class="modalhead"><h2 id="detailTitle">학생 평가 관리</h2><button class="secondary small" onclick="closeDetail()">닫기</button></div>
+ <div id="detailContent"></div>
+ <div class="toolbar" style="justify-content:flex-end;margin:18px 0 0"><button class="secondary" onclick="closeDetail()">닫기</button><button onclick="saveDetail()">변경사항 저장</button></div>
+</div></dialog>
+
+<script>
+const COURSES=["항공산업기사","컴퓨터응용가공산업기사","자동화설비산업기사"];
+const KEY="courseAssessmentManager_v1";
+let data=loadData(), editingId=null, detailId=null;
+function loadData(){try{return JSON.parse(localStorage.getItem(KEY))||{students:[],units:{}}}catch(e){return {students:[],units:{}}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));renderAll()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function unitsFor(course){return data.units[course]||[]}
+function progress(st){let u=unitsFor(st.course);return u.length?Math.round(u.filter(x=>(st.unitStatus||{})[x.id]==="완료").length/u.length*100):0}
+function showTab(id,btn){document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");if(id==="students")renderStudents();if(id==="units")renderUnits()}
+function fillCourseSelects(){["filterCourse","unitCourse","fCourse"].forEach(id=>{let el=document.getElementById(id),v=el.value;el.innerHTML=(id==="filterCourse"?'<option value="">전체 과정</option>':"")+COURSES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");if(v)el.value=v})}
+function renderAll(){fillCourseSelects();renderDashboard();renderStudents();renderUnits()}
+function renderDashboard(){
+ let n=data.students.length,avg=n?Math.round(data.students.reduce((a,s)=>a+progress(s),0)/n):0;
+ document.getElementById("sCourses").textContent=COURSES.length;document.getElementById("sStudents").textContent=n;document.getElementById("sProgress").textContent=avg+"%";document.getElementById("sQualified").textContent=data.students.filter(s=>s.qualified).length+"명";
+ document.getElementById("courseSummary").innerHTML=COURSES.map(c=>{let ss=data.students.filter(s=>s.course===c),p=ss.length?Math.round(ss.reduce((a,s)=>a+progress(s),0)/ss.length):0;return `<div style="border:1px solid var(--line);border-radius:12px;padding:14px"><div style="font-weight:750;margin-bottom:8px">${esc(c)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px"><span>${ss.length}명 등록</span><b>${p}%</b></div><div class="bar"><span style="width:${p}%"></span></div><div class="muted" style="font-size:12px;margin-top:9px">능력단위 ${unitsFor(c).length}개 · 외부평가 합격 ${ss.filter(s=>s.externalPass).length}명</div></div>`}).join("");
+ document.getElementById("summaryRows").innerHTML=COURSES.map(c=>{let ss=data.students.filter(s=>s.course===c),p=ss.length?Math.round(ss.reduce((a,s)=>a+progress(s),0)/ss.length):0;return `<tr><td><b>${esc(c)}</b></td><td>${ss.length}명</td><td>${p}%</td><td>${ss.filter(s=>s.externalTaken).length}명</td><td>${ss.filter(s=>s.externalPass).length}명</td><td>${ss.filter(s=>s.qualified).length}명</td></tr>`}).join("");
+}
+function renderStudents(){
+ let f=document.getElementById("filterCourse").value,q=document.getElementById("studentSearch").value.trim().toLowerCase();
+ let ss=data.students.filter(s=>(!f||s.course===f)&&(!q||(s.name+" "+s.number).toLowerCase().includes(q)));
+ document.getElementById("studentRows").innerHTML=ss.length?ss.map(s=>{let p=progress(s);return `<tr><td>${esc(s.course)}</td><td>${esc(s.grade)}</td><td>${esc(s.number)}</td><td><b>${esc(s.name)}</b><br><span class="badge">${esc(s.status||"재학")}</span></td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:90px"><span style="width:${p}%"></span></div>${p}%</div></td><td>${s.externalTaken?'<span class="badge ok">응시</span>':'<span class="badge wait">미응시</span>'}</td><td>${s.externalPass?'<span class="badge ok">합격</span>':'<span class="badge">미합격/미확인</span>'}</td><td>${s.qualified?'<span class="badge ok">취득</span>':'<span class="badge wait">미취득</span>'}</td><td><button class="small" onclick="openDetail('${s.id}')">평가 관리</button> <button class="small secondary" onclick="openStudent('${s.id}')">수정</button> <button class="small danger" onclick="deleteStudent('${s.id}')">삭제</button></td></tr>`}).join(""):'<tr><td colspan="9" class="empty">등록된 학생이 없습니다. 학생 등록을 눌러 시작하세요.</td></tr>';
+}
+function openStudent(id){editingId=id||null;let s=id?data.students.find(x=>x.id===id):{};document.getElementById("studentDialogTitle").textContent=id?"학생 정보 수정":"학생 등록";document.getElementById("fCourse").value=s.course||COURSES[0];document.getElementById("fGrade").value=s.grade||"1학년";document.getElementById("fNumber").value=s.number||"";document.getElementById("fName").value=s.name||"";document.getElementById("fStatus").value=s.status||"재학";document.getElementById("studentDialog").showModal()}
+function closeStudent(){document.getElementById("studentDialog").close()}
+function saveStudent(){let course=document.getElementById("fCourse").value,name=document.getElementById("fName").value.trim(),number=document.getElementById("fNumber").value.trim();if(!name){alert("학생 이름을 입력하세요.");return}let obj={course,grade:document.getElementById("fGrade").value,name,number,status:document.getElementById("fStatus").value};if(editingId)Object.assign(data.students.find(x=>x.id===editingId),obj);else data.students.push({id:uid(),...obj,unitStatus:{},externalTaken:false,externalPass:false,qualified:false});closeStudent();persist()}
+function deleteStudent(id){let s=data.students.find(x=>x.id===id);if(confirm(`${s.name} 학생을 삭제할까요?`)){data.students=data.students.filter(x=>x.id!==id);persist()}}
+function openDetail(id){detailId=id;let s=data.students.find(x=>x.id===id);document.getElementById("detailTitle").textContent=`${s.name} · 평가 현황`;let us=unitsFor(s.course);document.getElementById("detailContent").innerHTML=`<div class="note"><b>${esc(s.course)}</b> · ${esc(s.grade)} · ${esc(s.number||"학번 미입력")}<br>내부평가 진행률은 능력단위별 '완료' 개수로 자동 계산됩니다.</div><h3 style="font-size:14px">내부평가 능력단위</h3>${us.length?`<div class="unit-list">${us.map((u,i)=>`<div class="unit-row"><div><b>${esc(u.name)}</b><div class="muted" style="font-size:11px">${esc(u.code||"코드 미입력")}</div></div><select id="st_${u.id}"><option ${!s.unitStatus?.[u.id]||s.unitStatus[u.id]==="미진행"?"selected":""}>미진행</option><option ${s.unitStatus?.[u.id]==="진행 중"?"selected":""}>진행 중</option><option ${s.unitStatus?.[u.id]==="완료"?"selected":""}>완료</option></select><span class="muted" style="font-size:12px">평가 상태</span><span></span></div>`).join("")}</div>`:'<p class="empty">이 과정에 등록된 능력단위가 없습니다. 능력단위 관리에서 먼저 추가하세요.</p>'}<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="font-size:14px">외부평가 및 자격 취득</h3><div class="formgrid"><div class="field"><label>외부평가 응시 여부</label><select id="dTaken"><option value="false">미응시</option><option value="true" ${s.externalTaken?"selected":""}>응시</option></select></div><div class="field"><label>외부평가 합격 여부</label><select id="dPass"><option value="false">미합격 / 미확인</option><option value="true" ${s.externalPass?"selected":""}>합격</option></select></div><div class="field"><label>최종 자격 취득 여부</label><select id="dQualified"><option value="false">미취득</option><option value="true" ${s.qualified?"selected":""}>취득</option></select></div></div>`;
+ document.getElementById("detailDialog").showModal()}
+function closeDetail(){document.getElementById("detailDialog").close()}
+function saveDetail(){let s=data.students.find(x=>x.id===detailId);s.unitStatus=s.unitStatus||{};unitsFor(s.course).forEach(u=>{let el=document.getElementById("st_"+u.id);if(el)s.unitStatus[u.id]=el.value});s.externalTaken=document.getElementById("dTaken").value==="true";s.externalPass=document.getElementById("dPass").value==="true";s.qualified=document.getElementById("dQualified").value==="true";if(s.externalPass)s.externalTaken=true;closeDetail();persist()}
+function renderUnits(){let c=document.getElementById("unitCourse").value||COURSES[0];document.getElementById("unitCourse").value=c;let us=unitsFor(c);document.getElementById("unitList").innerHTML=us.length?us.map((u,i)=>`<div class="unit-row"><input type="text" id="un_${u.id}" value="${esc(u.name)}" placeholder="능력단위명"><input type="text" id="uc_${u.id}" value="${esc(u.code||"")}" placeholder="능력단위 코드"><span class="muted" style="font-size:12px">순서 ${i+1}</span><button class="small danger" onclick="removeUnit('${u.id}')">삭제</button></div>`).join(""):'<div class="empty">등록된 능력단위가 없습니다. 위의 능력단위 추가 버튼을 눌러 입력하세요.</div>'}
+function addUnit(){let c=document.getElementById("unitCourse").value||COURSES[0];data.units[c]=data.units[c]||[];data.units[c].push({id:uid(),name:"",code:""});renderUnits()}
+function removeUnit(id){let c=document.getElementById("unitCourse").value;data.units[c]=unitsFor(c).filter(u=>u.id!==id);persist()}
+function saveUnits(){let c=document.getElementById("unitCourse").value;unitsFor(c).forEach(u=>{let n=document.getElementById("un_"+u.id),co=document.getElementById("uc_"+u.id);if(n)u.name=n.value.trim();if(co)u.code=co.value.trim()});data.units[c]=unitsFor(c).filter(u=>u.name);persist();alert("능력단위가 저장되었습니다.")}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="과정평가형_관리자료_백업.json";a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.students)||typeof d.units!=="object")throw Error();if(confirm("현재 자료를 백업 파일의 자료로 바꿀까요?")){data=d;persist();alert("자료를 불러왔습니다.")}}catch(err){alert("올바른 백업 파일이 아닙니다.")}e.target.value=""};r.readAsText(file)}
+renderAll();
+</script>
+</body>
+</html>
